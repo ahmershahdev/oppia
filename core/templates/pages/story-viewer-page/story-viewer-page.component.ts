@@ -162,7 +162,10 @@ export class StoryViewerPageComponent implements OnInit, OnDestroy {
   }
 
   getExplorationUrl(node: ReadOnlyStoryNode): string {
-    let result = '/explore/' + node.getExplorationId();
+    let result = this.urlInterpolationService.interpolateUrl(
+      '/explore/<exp_id>',
+      {exp_id: node.getExplorationId()}
+    );
     result = this.urlService.addField(
       result,
       'topic_url_fragment',

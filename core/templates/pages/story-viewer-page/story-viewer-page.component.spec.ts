@@ -295,9 +295,9 @@ describe('Story Viewer Page component', () => {
     spyOn(urlService, 'getStoryUrlFragmentFromLearnerUrl').and.returnValue(
       'story'
     );
-    let node = createReadOnlyStoryNode('1', 'exp_id');
+    let node = createReadOnlyStoryNode('1', 'exp/id');
     expect(component.getExplorationUrl(node)).toBe(
-      '/explore/exp_id?topic_url_fragment=topic&' +
+      '/explore/exp%2Fid?topic_url_fragment=topic&' +
         'classroom_url_fragment=math&story_url_fragment=story&' +
         'node_id=1'
     );
