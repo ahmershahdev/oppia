@@ -21,7 +21,7 @@ from __future__ import annotations
 from core import feconf, utils
 from core.platform import models
 
-from typing import Dict, List, Optional, Sequence, TypedDict
+from typing import Dict, List, Optional, Sequence, TypedDict, cast
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -420,8 +420,10 @@ class MachineTranslationPolicyModel(base_models.BaseModel):
     )
     # A dict mapping language codes to their translation provider identifiers.
     # E.g. {'hi': 'azure', 'es': 'gcp'}
-    language_to_provider_mapping = datastore_services.JsonProperty(
-        required=True, default={}
+    # Here we use cast because JsonProperty returns Any on instance access.
+    language_to_provider_mapping = cast(
+        Dict[str, str],
+        datastore_services.JsonProperty(required=True, default={}),
     )
 
     @staticmethod
