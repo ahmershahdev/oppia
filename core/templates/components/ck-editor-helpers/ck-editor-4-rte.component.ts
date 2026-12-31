@@ -424,7 +424,7 @@ export class CkEditor4RteComponent
       extraPlugins: 'pre,sharedspace,' + pluginNames,
       startupFocus: true,
       removePlugins: 'contextmenu,tabletools,tableselection,indentblock',
-      title: false,
+      title: 'Rich text editor',
       floatSpaceDockedOffsetY: 15,
       extraAllowedContent: extraAllowedContentRules,
       forcePasteAsPlainText: true,

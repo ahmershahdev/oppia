@@ -4018,6 +4018,7 @@ export class ExplorationEditor extends BaseUser {
     await expect(responseInputs).toHaveCount(options.length);
     for (let i = 0; i < options.length; i++) {
       const input = responseInputs.nth(i);
+      await expect(input).toHaveAccessibleName('Rich text editor');
       await input.click();
       await input.pressSequentially(options[i]);
       await this.page.keyboard.press('Tab');
