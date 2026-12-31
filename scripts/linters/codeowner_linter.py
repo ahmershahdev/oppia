@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import glob
 import os
 import subprocess
@@ -212,6 +213,36 @@ class CodeownerLintChecksManager(linter_utils.BaseLinter):
             self.error_messages.append(error_message)
             self.failed = True
 
+    def _check_for_superseded_patterns(
+        self, rules: List[Tuple[int, str, str]]
+    ) -> None:
+        """Checks for rules fully covered by a later rule with the same owners.
+
+        Args:
+            rules: list(tuple(int, str, str)). Line number, pattern and
+                owners for each rule in file order.
+        """
+        for index, (line, pattern, owners) in enumerate(rules):
+            directory, _, name = pattern.rpartition('/')
+            for later_line, later_pattern, later_owners in rules[index + 1 :]:
+                if owners != later_owners:
+                    continue
+                later_directory, _, later_name = later_pattern.rpartition('/')
+                if (
+                    later_pattern.endswith('/')
+                    and pattern.startswith(later_pattern)
+                ) or (
+                    name
+                    and directory == later_directory
+                    and fnmatch.fnmatchcase(name, later_name)
+                ):
+                    self.error_messages.append(
+                        '%s --> Pattern on line %s is completely superseded '
+                        'by line %s.' % (CODEOWNER_FILEPATH, line, later_line)
+                    )
+                    self.failed = True
+                    break
+
     def check_codeowner_file(self) -> concurrent_task_utils.TaskResult:
         """Checks the CODEOWNERS file for any uncovered dirs/files and also
         checks that every pattern in the CODEOWNERS file matches at least one
@@ -231,6 +262,7 @@ class CodeownerLintChecksManager(linter_utils.BaseLinter):
         critical_file_section_found = False
         inside_blanket_codeowners_section = False
         important_rules_in_critical_section = []
+        rules = []
         file_patterns = []
         ignored_dir_patterns = []
         for line_num, line in enumerate(
@@ -270,6 +302,11 @@ class CodeownerLintChecksManager(linter_utils.BaseLinter):
                         important_rules_in_critical_section.append(
                             line_in_concern
                         )
+                    elif not inside_blanket_codeowners_section and not any(
+                        char in line_in_concern for char in '?[]'
+                    ):
+                        owners = stripped_line.split('@', 1)[1]
+                        rules.append((line_num + 1, line_in_concern, owners))
                     # Checks if the path is the full path relative to the
                     # root oppia directory.
                     if not line_in_concern.startswith('/'):
@@ -338,6 +375,8 @@ class CodeownerLintChecksManager(linter_utils.BaseLinter):
                             ignored_dir_patterns.append(line_in_concern)
                         else:
                             file_patterns.append(line_in_concern)
+
+        self._check_for_superseded_patterns(rules)
 
         # Checks that every file (except those under the dir represented by
         # the ignored_dir_patterns) is covered under CODEOWNERS.

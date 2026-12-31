@@ -110,6 +110,41 @@ class CodeownerLinterTests(test_utils.LinterTestBase):
             os, 'listdir', mock_listdir_with_blanket_codeowner_only_file
         )
 
+    def test_check_superseded_patterns(self) -> None:
+        linter = codeowner_linter.CodeownerLintChecksManager(FILE_CACHE)
+        linter._check_for_superseded_patterns(
+            [
+                (1, '/scripts/run_*.py', 'team'),
+                (2, '/scripts/*.py', 'team'),
+                (3, '/core/domain/', 'team'),
+                (4, '/core/', 'team'),
+            ]
+        )
+        self.assertTrue(linter.failed)
+        self.assertEqual(
+            linter.error_messages,
+            [
+                '.github/CODEOWNERS --> Pattern on line 1 is completely '
+                'superseded by line 2.',
+                '.github/CODEOWNERS --> Pattern on line 3 is completely '
+                'superseded by line 4.',
+            ],
+        )
+
+    def test_check_partially_overlapping_patterns(self) -> None:
+        linter = codeowner_linter.CodeownerLintChecksManager(FILE_CACHE)
+        linter._check_for_superseded_patterns(
+            [
+                (1, '/scripts/run_*', 'team'),
+                (2, '/scripts/*.py', 'team'),
+                (3, '/scripts/subdir/file.py', 'team'),
+                (4, '/scripts/*', 'other-team'),
+                (5, '/scripts/', 'other-team-2'),
+                (6, '/script/', 'team'),
+            ]
+        )
+        self.assertFalse(linter.failed)
+
     def test_missing_important_codeowner_path_from_list(self) -> None:
         # Remove '/.github/stale.yml' important path from the end of list
         # for testing purpose.
