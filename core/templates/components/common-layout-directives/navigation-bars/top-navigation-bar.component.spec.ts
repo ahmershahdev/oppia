@@ -695,6 +695,30 @@ describe('TopNavigationBarComponent', () => {
     expect(component.getDropdownOffset('.dummy', '.dropdown')).toBe(0);
   });
 
+  it('should shift a dropdown away from the viewport edge in either direction', () => {
+    const tab = document.createElement('div');
+    const dropdown = document.createElement('div');
+    dropdown.style.minWidth = '300px';
+    spyOn(document, 'querySelector')
+      .withArgs('.tab')
+      .and.returnValue(tab)
+      .withArgs('.dropdown')
+      .and.returnValue(dropdown);
+    spyOn(window, 'getComputedStyle').and.returnValue(dropdown.style);
+    const rect = spyOn(tab, 'getBoundingClientRect');
+    const isRTL = spyOn(component, 'isLanguageRTL').and.returnValue(false);
+
+    rect.and.returnValue(new DOMRect(window.innerWidth - 200, 0, 80, 40));
+    expect(component.getDropdownOffset('.tab', '.dropdown')).toBe(-100);
+
+    isRTL.and.returnValue(true);
+    rect.and.returnValue(new DOMRect(120, 0, 80, 40));
+    expect(component.getDropdownOffset('.tab', '.dropdown')).toBe(-100);
+
+    rect.and.returnValue(new DOMRect(220, 0, 80, 40));
+    expect(component.getDropdownOffset('.tab', '.dropdown')).toBe(0);
+  });
+
   it('should return proper offset for learn dropdown when element is undefined', () => {
     spyOn(document, 'querySelector').and.callFake((selector: string) => {
       return null;

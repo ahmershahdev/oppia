@@ -104,7 +104,7 @@
             </span>
           </a>
           <ul ngbDropdownMenu
-              [ngStyle]="{'left.px': learnDropdownOffset}"
+              [style.inset-inline-start.px]="learnDropdownOffset"
               [ngClass]="{
                 'dropdown-menu oppia-navbar-dropdown learn-dropdown-menu classroom-enabled': true,
                 'two-columns': classroomSummariesLength == 2,
@@ -248,7 +248,7 @@
             </span>
           </a>
           <ul ngbDropdownMenu
-              [ngStyle]="{'left.px': getInvolvedMenuOffset}"
+              [style.inset-inline-start.px]="getInvolvedMenuOffset"
               class="dropdown-menu oppia-navbar-dropdown get-involved-dropdown"
               (mouseover)="openSubmenu($event, 'getInvolvedMenu')"
               (mouseleave)="closeSubmenuIfNotMobile($event)">

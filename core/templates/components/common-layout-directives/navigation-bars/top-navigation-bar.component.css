@@ -83,11 +83,11 @@
   font-weight: 400;
   line-height: 20px;
   padding: 0;
-  padding-left: 36px;
+  padding-inline-start: 36px;
   text-overflow: clip;
 }
 .oppia-top-navigation-bar .item-border {
-  border-right: 1px solid rgba(33, 33, 33, 0.102);
+  border-inline-end: 1px solid rgba(33, 33, 33, 0.102);
 }
  
 .oppia-top-navigation-bar .top-section {
@@ -106,11 +106,11 @@
  
 .oppia-top-navigation-bar .top-section .heading-text {
   display: inline-block;
-  margin-left: 7px;
+  margin-inline-start: 7px;
 }
  
 .oppia-top-navigation-bar .bottom-section .heading-text {
-  margin-left: 9px;
+  margin-inline-start: 9px;
 }
  
 .oppia-top-navigation-bar .item {
@@ -201,7 +201,7 @@
 }
  
 .oppia-top-navigation-bar .learn-dropdown-menu .nav-item-left {
-  border-right: 1px solid rgba(0, 0, 0, 0.051);
+  border-inline-end: 1px solid rgba(0, 0, 0, 0.051);
   max-height: 90vh;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -508,6 +508,10 @@
   font-size: 14px;
   padding-inline-start: 8px;
   padding-top: 1.5px;
+}
+[dir="rtl"] .oppia-top-navigation-bar .oppia-navbar-arrow-right::before {
+  display: inline-block;
+  transform: scaleX(-1);
 }
 .oppia-top-navigation-bar .oppia-tick-mark {
   font-size: 15px;

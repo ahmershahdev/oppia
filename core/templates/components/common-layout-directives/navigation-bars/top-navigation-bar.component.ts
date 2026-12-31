@@ -299,7 +299,7 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
           this.sidebarStatusService.closeSidebar();
         }
         this.sidebarIsShown = this.sidebarStatusService.isSidebarShown();
-        // The available space on the right of the dropdowns changes when the
+        // The available space for the dropdowns changes when the
         // window is resized, so recompute the offsets explicitly.
         this.updateGetInvolvedMenuOffset();
         this.updateLearnDropdownOffset();
@@ -334,7 +334,7 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Recomputes the offset needed to keep the learn dropdown within the right
+   * Recomputes the offset needed to keep the learn dropdown within the
    * edge of the page. This used to run on every change detection cycle via
    * ngAfterViewChecked, but is now only called when the dropdown is opened, the
    * window is resized, or the classroom count is loaded.
@@ -342,7 +342,7 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
   updateLearnDropdownOffset(): void {
     // The number of classrooms changes the dropdown's width (via the
     // 'two-columns'/'three-columns' classes), so the layout changes must be
-    // applied before measuring the space available on the right.
+    // applied before measuring the available space.
     this.changeDetectorRef.detectChanges();
     this.learnDropdownOffset = this.getDropdownOffset(
       '.learn-tab',
@@ -363,7 +363,7 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
 
   /**
    * Recomputes the offset needed to keep the 'Get Involved' dropdown within
-   * the right edge of the page. This used to run on every change detection
+   * the edge of the page. This used to run on every change detection
    * cycle via ngAfterViewChecked, but is now only called when the dropdown is
    * opened or the window is resized.
    */
@@ -374,11 +374,6 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
     );
   }
 
-  // This function is required to shift the dropdown towards left if
-  // there isn't enough space on the right to fit the entire dropdown.
-  // This function compares the width of the dropdown with the space
-  // available on the right to calculate the offset. It returns zero if
-  // there is enough space to fit the content.
   getDropdownOffset(cssClass: string, dropdownClass: string): number {
     let learnTab: HTMLElement | null = document.querySelector(cssClass);
     let dropdown: HTMLElement | null = document.querySelector(dropdownClass);
@@ -392,8 +387,9 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
     if (!rect) {
       return 0;
     }
-    let leftOffset = learnTab.getBoundingClientRect().left;
-    let space = window.innerWidth - leftOffset;
+    const space = this.isLanguageRTL()
+      ? rect.right
+      : window.innerWidth - rect.left;
     return space < width ? Math.round(space - width) : 0;
   }
 
