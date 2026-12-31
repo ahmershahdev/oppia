@@ -506,6 +506,26 @@ class UtilsTests(test_utils.GenericTestBase):
         self.assertTrue(utils.is_supported_audio_language_code('hi-en'))
         self.assertFalse(utils.is_supported_audio_language_code('unknown'))
 
+    def test_is_valid_email_address(self) -> None:
+        for sending in (True, False):
+            self.assertTrue(
+                utils.is_valid_email_address(
+                    'user@example.com', for_sending=sending
+                )
+            )
+            for address in ('', 'user', '@example.com', 'user@'):
+                self.assertFalse(
+                    utils.is_valid_email_address(address, for_sending=sending)
+                )
+
+    def test_local_email_domain_is_only_valid_for_user_settings(self) -> None:
+        self.assertTrue(
+            utils.is_valid_email_address('user@localhost', for_sending=False)
+        )
+        self.assertFalse(
+            utils.is_valid_email_address('user@localhost', for_sending=True)
+        )
+
     def test_is_valid_language_code(self) -> None:
         self.assertTrue(utils.is_valid_language_code('en'))
         self.assertFalse(utils.is_valid_language_code('unknown'))

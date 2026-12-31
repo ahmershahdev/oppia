@@ -339,11 +339,7 @@ class UserSettings:
             )
         if not self.email:
             raise utils.ValidationError('No user email specified.')
-        if (
-            '@' not in self.email
-            or self.email.startswith('@')
-            or self.email.endswith('@')
-        ):
+        if not utils.is_valid_email_address(self.email, for_sending=False):
             raise utils.ValidationError(
                 'Invalid email address: %s' % self.email
             )

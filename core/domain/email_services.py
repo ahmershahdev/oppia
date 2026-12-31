@@ -17,9 +17,9 @@
 from __future__ import annotations
 
 import logging
-import re
 import textwrap
 
+from core import utils
 from core.domain import platform_parameter_list, platform_parameter_services
 from core.platform import models
 
@@ -40,28 +40,6 @@ class PermanentEmailSendingError(Exception):
     pass
 
 
-def _is_email_valid(email_address: str) -> bool:
-    """Determines whether an email address is valid.
-
-    Args:
-        email_address: str. Email address to check.
-
-    Returns:
-        bool. Whether the specified email address is valid.
-    """
-    if not isinstance(email_address, str):
-        return False
-
-    stripped_address = email_address.strip()
-    if not stripped_address:
-        return False
-    # Regex for a valid email.
-    # Matches any characters before the "@" sign, a series of characters until
-    # a ".", and then a series of characters after the period.
-    regex = r'^.+@[a-zA-Z0-9-.]+\.([a-zA-Z]+|[0-9]+)$'
-    return bool(re.search(regex, email_address))
-
-
 def _is_sender_email_valid(sender_email: str) -> bool:
     """Gets the sender_email address and validates that it is of the form
     'SENDER_NAME <SENDER_EMAIL_ADDRESS>' or 'email_address'.
@@ -74,13 +52,13 @@ def _is_sender_email_valid(sender_email: str) -> bool:
     """
     split_sender_email = sender_email.split(' ')
     if len(split_sender_email) < 2:
-        return _is_email_valid(sender_email)
+        return utils.is_valid_email_address(sender_email, for_sending=True)
 
     email_address = split_sender_email[-1]
     if not email_address.startswith('<') or not email_address.endswith('>'):
         return False
 
-    return _is_email_valid(email_address[1:-1])
+    return utils.is_valid_email_address(email_address[1:-1], for_sending=True)
 
 
 def send_mail(
@@ -125,7 +103,7 @@ def send_mail(
             send_email_to_recipients() function returned False
             (signifying API returned bad status code).
     """
-    if not _is_email_valid(recipient_email):
+    if not utils.is_valid_email_address(recipient_email, for_sending=True):
         raise ValueError(
             'Malformed recipient email address: %s' % recipient_email
         )

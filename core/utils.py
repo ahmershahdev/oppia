@@ -1162,6 +1162,25 @@ def is_supported_audio_language_code(language_code: str) -> bool:
     return language_code in language_codes
 
 
+def is_valid_email_address(email_address: str, *, for_sending: bool) -> bool:
+    """Checks whether an email address is valid for the intended use.
+
+    Args:
+        email_address: str. The email address to check.
+        for_sending: bool. Whether to require a dotted domain for outgoing
+            mail. User settings also allow addresses with a local domain.
+
+    Returns:
+        bool. Whether the address is valid.
+    """
+    if not isinstance(email_address, str) or '@' not in email_address:
+        return False
+    if for_sending:
+        regex = r'^.+@[a-zA-Z0-9-.]+\.([a-zA-Z]+|[0-9]+)$'
+        return bool(re.search(regex, email_address))
+    return not email_address.startswith('@') and not email_address.endswith('@')
+
+
 def is_valid_language_code(language_code: str) -> bool:
     """Checks if the given language code is a valid language code.
 
