@@ -918,6 +918,15 @@ export class ExplorationEditor extends BaseUser {
 
     await this.clickOnElementWithSelector(saveContentButton);
     await this.expectElementToBeVisible(saveContentButton, false);
+
+    await this.clickOnElementWithSelector(stateEditSelector);
+    const editor = this.page.locator('.e2e-test-state-content-editor');
+    const video = editor.locator('.cke_widget_oppiavideo');
+    await video.click();
+    await this.page.keyboard.press('Delete');
+    await expect(video).toHaveCount(0);
+    await editor.getByRole('button', {name: 'Cancel'}).click();
+    await this.expectElementToBeVisible(saveContentButton, false);
   }
 
   /**

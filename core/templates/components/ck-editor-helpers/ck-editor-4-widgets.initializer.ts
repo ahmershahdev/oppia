@@ -145,6 +145,7 @@ export class CkEditorInitializerService {
               inline: isInline,
               template: componentTemplate,
               draggable: false,
+              mask: componentId === 'video',
               edit: function (this: WidgetDefinition) {
                 // The following check allows the editing of the RTE components
                 // only in editor pages.
