@@ -3286,7 +3286,7 @@ export class TopicManager extends BaseUser {
     const modalHidden = await this.isElementVisible(modalDiv, false, 30000);
     if (!modalHidden) {
       await this.page.keyboard.press('Escape');
-      await this.isElementVisible(modalDiv, false, 10000);
+      await this.page.waitForSelector(modalDiv, {hidden: true, timeout: 10000});
     }
   }
 
