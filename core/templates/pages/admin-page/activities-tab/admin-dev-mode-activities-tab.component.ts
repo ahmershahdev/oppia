@@ -19,6 +19,7 @@
 
 import {Component, Output, OnInit, EventEmitter} from '@angular/core';
 
+import {AppConstants} from 'app.constants';
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {ClassroomSummary} from 'domain/admin/admin-backend-api.service';
 import {AdminDataService} from 'pages/admin-page/services/admin-data.service';
@@ -57,6 +58,10 @@ export class AdminDevModeActivitiesTabComponent implements OnInit {
   selectedTopicForStory: string = '';
   selectedStoryForChapter: string = '';
   numDummyTranslationOpportunitiesToGenerate: number = 0;
+  readonly translationLanguages = AppConstants.SUPPORTED_AUDIO_LANGUAGES;
+  translationExplorationId: string = '';
+  translationLanguageCode: string = '';
+  generatingTranslationSuggestions: boolean = false;
   DEMO_COLLECTIONS: string[][] = [[]];
   DEMO_EXPLORATIONS: string[][] = [[]];
   DUMMY_BLOG_POST_TITLES = [
@@ -235,6 +240,29 @@ export class AdminDevModeActivitiesTabComponent implements OnInit {
     };
 
     processNextBatch();
+  }
+
+  async generateDummyTranslationSuggestions(): Promise<void> {
+    this.generatingTranslationSuggestions = true;
+    this.adminTaskManagerService.startTask();
+    this.setStatusMessage.emit('Processing...');
+    try {
+      const count =
+        await this.adminBackendApiService.generateDummyTranslationSuggestionsAsync(
+          this.translationExplorationId.trim(),
+          this.translationLanguageCode
+        );
+      this.setStatusMessage.emit(
+        count === 0
+          ? 'No content needs a new translation suggestion.'
+          : `Dummy translation suggestions generated: ${count}.`
+      );
+    } catch (error) {
+      this.setStatusMessage.emit(`Server error: ${error}`);
+    } finally {
+      this.generatingTranslationSuggestions = false;
+      this.adminTaskManagerService.finishTask();
+    }
   }
 
   generateDummyTranslationOpportunities(): void {

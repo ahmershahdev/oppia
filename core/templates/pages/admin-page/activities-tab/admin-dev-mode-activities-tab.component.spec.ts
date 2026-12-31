@@ -531,6 +531,73 @@ describe('Admin dev mode activities tab', () => {
     );
   });
 
+  describe('.generateDummyTranslationSuggestions', () => {
+    it('should submit a valid selection once and show the count', fakeAsync(() => {
+      const generate = spyOn(
+        adminBackendApiService,
+        'generateDummyTranslationSuggestionsAsync'
+      ).and.resolveTo(11);
+      spyOn(component.setStatusMessage, 'emit');
+      const button = fixture.debugElement.query(
+        By.css('#translation-language + button')
+      ).nativeElement as HTMLButtonElement;
+
+      component.translationExplorationId = ' exp1 ';
+      fixture.detectChanges();
+      expect(button.disabled).toBeTrue();
+      component.translationLanguageCode = 'hi';
+      component.translationExplorationId = '  ';
+      fixture.detectChanges();
+      expect(button.disabled).toBeTrue();
+
+      component.translationExplorationId = ' exp1 ';
+      fixture.detectChanges();
+      button.click();
+      fixture.detectChanges();
+      expect(button.disabled).toBeTrue();
+      expect(adminTaskManagerService.isTaskRunning()).toBeTrue();
+      expect(generate).toHaveBeenCalledOnceWith('exp1', 'hi');
+
+      tick();
+      fixture.detectChanges();
+      expect(button.disabled).toBeFalse();
+      expect(adminTaskManagerService.isTaskRunning()).toBeFalse();
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        'Dummy translation suggestions generated: 11.'
+      );
+    }));
+
+    it('should report when no content is available', fakeAsync(() => {
+      spyOn(
+        adminBackendApiService,
+        'generateDummyTranslationSuggestionsAsync'
+      ).and.resolveTo(0);
+      spyOn(component.setStatusMessage, 'emit');
+
+      component.generateDummyTranslationSuggestions();
+      tick();
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        'No content needs a new translation suggestion.'
+      );
+    }));
+
+    it('should allow a retry after a failed request', fakeAsync(() => {
+      spyOn(
+        adminBackendApiService,
+        'generateDummyTranslationSuggestionsAsync'
+      ).and.rejectWith('Cannot submit translations.');
+      spyOn(component.setStatusMessage, 'emit');
+
+      component.generateDummyTranslationSuggestions();
+      tick();
+      expect(component.generatingTranslationSuggestions).toBeFalse();
+      expect(adminTaskManagerService.isTaskRunning()).toBeFalse();
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        'Server error: Cannot submit translations.'
+      );
+    }));
+  });
+
   describe('.generateDummyTranslationOpportunities', () => {
     it('should generate dummy translation opportunities', waitForAsync(() => {
       component.numDummyTranslationOpportunitiesToGenerate = 2;

@@ -1482,6 +1482,41 @@ describe('Admin backend api service', () => {
     })
   );
 
+  it('should return the number of translation suggestions generated', fakeAsync(() => {
+    abas
+      .generateDummyTranslationSuggestionsAsync('exp1', 'hi')
+      .then(successHandler, failHandler);
+
+    const req = httpTestingController.expectOne('/adminhandler');
+    expect(req.request.method).toEqual('POST');
+    expect(req.request.body).toEqual({
+      action: 'generate_dummy_translation_suggestions',
+      exploration_id: 'exp1',
+      language_code: 'hi',
+    });
+    req.flush({suggestions_count: 11});
+    flushMicrotasks();
+
+    expect(successHandler).toHaveBeenCalledWith(11);
+    expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should reject a failed translation suggestion request', fakeAsync(() => {
+    abas
+      .generateDummyTranslationSuggestionsAsync('exp1', 'hi')
+      .then(successHandler, failHandler);
+
+    const req = httpTestingController.expectOne('/adminhandler');
+    req.flush(
+      {error: 'Cannot submit translations.'},
+      {status: 401, statusText: 'Unauthorized'}
+    );
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Cannot submit translations.');
+  }));
+
   it('should generate dummy translation opportunities', fakeAsync(() => {
     let action = 'generate_dummy_translation_opportunities';
     let numDummyTranslationOpportunitiesToGenerate = 2;

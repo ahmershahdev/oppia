@@ -79,6 +79,33 @@
   </mat-card>
 
   <mat-card class="oppia-page-card oppia-long-text oppia-long-text-card">
+    <div class="container">
+      <h3>Generate dummy translation suggestions</h3>
+      <p>
+        Submit up to 15 suggestions for an exploration on the Contributor Dashboard.
+        You need permission to submit translations in the selected language.
+        Use a different account to review them.
+      </p>
+      <label for="translation-exploration-id" class="form-label">Exploration ID</label>
+      <input type="text" id="translation-exploration-id" class="form-control oppia-form-inline"
+             [(ngModel)]="translationExplorationId">
+      <label for="translation-language" class="form-label">Target language</label>
+      <select id="translation-language" class="form-select" [(ngModel)]="translationLanguageCode">
+        <option value="" disabled>Select a language</option>
+        <option *ngFor="let language of translationLanguages" [value]="language.id">
+          {{ language.description }}
+        </option>
+      </select>
+      <button type="button"
+              class="btn btn-primary oppia-generate-exploration-text"
+              (click)="generateDummyTranslationSuggestions()"
+              [disabled]="!translationExplorationId.trim() || !translationLanguageCode || generatingTranslationSuggestions">
+        Generate Translation Suggestions
+      </button>
+    </div>
+  </mat-card>
+
+  <mat-card class="oppia-page-card oppia-long-text oppia-long-text-card">
     <div class="container ms-0">
       <h3>Reload a single collection</h3>
       <div *ngFor="let collection of DEMO_COLLECTIONS"

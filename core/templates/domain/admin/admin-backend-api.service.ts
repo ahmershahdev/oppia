@@ -172,16 +172,14 @@ export class AdminBackendApiService {
     });
   }
 
-  // This is a helper function to handle all post<void>
-  // requests in admin page.
-  private async _postRequestAsync(
+  private async _postRequestAsync<T = void>(
     handlerUrl: string,
     payload?: Object,
     action?: string
-  ): Promise<void> {
+  ): Promise<T> {
     return new Promise((resolve, reject) => {
       this.http
-        .post<void>(handlerUrl, {action, ...payload})
+        .post<T>(handlerUrl, {action, ...payload})
         .toPromise()
         .then(
           response => {
@@ -674,6 +672,21 @@ export class AdminBackendApiService {
       num_dummy_translation_opportunities_to_generate:
         numDummyTranslationOpportunitiesToGenerate,
     });
+  }
+
+  async generateDummyTranslationSuggestionsAsync(
+    explorationId: string,
+    languageCode: string
+  ): Promise<number> {
+    const response = await this._postRequestAsync<{suggestions_count: number}>(
+      AdminPageConstants.ADMIN_HANDLER_URL,
+      {
+        action: 'generate_dummy_translation_suggestions',
+        exploration_id: explorationId,
+        language_code: languageCode,
+      }
+    );
+    return response.suggestions_count;
   }
 
   async reloadExplorationAsync(explorationId: string): Promise<void> {

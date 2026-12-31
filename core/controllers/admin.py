@@ -62,6 +62,7 @@ from core.domain import (
     topic_fetchers,
     topic_services,
     translation_domain,
+    translation_services,
     user_services,
     voiceover_services,
     wipeout_service,
@@ -235,6 +236,7 @@ class AdminHandlerNormalizePayloadDict(TypedDict):
 
     action: Optional[str]
     exploration_id: Optional[str]
+    language_code: Optional[str]
     collection_id: Optional[str]
     num_dummy_exps_to_generate: Optional[int]
     num_dummy_exps_to_publish: Optional[int]
@@ -329,6 +331,7 @@ class AdminHandler(
                         'generate_dummy_default_classroom',
                         'generate_dummy_topics',
                         'generate_dummy_chapters',
+                        'generate_dummy_translation_suggestions',
                         'generate_dummy_question_suggestions',
                         'generate_dummy_stories',
                         'upload_topic_similarities',
@@ -341,6 +344,13 @@ class AdminHandler(
             },
             'exploration_id': {
                 'schema': {'type': 'basestring'},
+                'default_value': None,
+            },
+            'language_code': {
+                'schema': {
+                    'type': 'basestring',
+                    'validators': [{'id': 'is_supported_audio_language_code'}],
+                },
                 'default_value': None,
             },
             'collection_id': {
@@ -678,6 +688,17 @@ class AdminHandler(
                 self._generate_dummy_topics(
                     num_dummy_topics_to_generate, dummy_topic_classroom_id
                 )
+            elif action == 'generate_dummy_translation_suggestions':
+                exploration_id = self.normalized_payload.get('exploration_id')
+                language_code = self.normalized_payload.get('language_code')
+                if not exploration_id or not language_code:
+                    raise self.InvalidInputException(
+                        'An exploration ID and a language code are required.'
+                    )
+                count = self._generate_dummy_translation_suggestions(
+                    exploration_id, language_code
+                )
+                result = {'suggestions_count': count}
             elif action == 'generate_dummy_question_suggestions':
                 skill_id = self.normalized_payload.get('skill_id')
                 if skill_id is None:
@@ -2400,6 +2421,96 @@ class AdminHandler(
             defaults | classroom.topic_id_to_prerequisite_topic_ids
         )
         classroom_config_services.update_classroom(classroom)
+
+    def _generate_dummy_translation_suggestions(
+        self, exploration_id: str, language_code: str
+    ) -> int:
+        """Submits up to 15 dummy translations for review as the current user.
+
+        Args:
+            exploration_id: str. The exploration to translate.
+            language_code: str. The target language code.
+
+        Returns:
+            int. The number of suggestions submitted.
+
+        Raises:
+            UnauthorizedUserException. The server is in production or the
+                user cannot submit translations in the target language.
+            InvalidInputException. The exploration is unavailable.
+        """
+        assert self.user_id is not None
+        if not constants.DEV_MODE:
+            raise self.UnauthorizedUserException(
+                'Cannot generate dummy translation suggestions in production.'
+            )
+        if not user_services.can_submit_translation_suggestions(
+            self.user_id, language_code
+        ):
+            raise self.UnauthorizedUserException(
+                'You do not have permission to submit translations '
+                'for this language.'
+            )
+        if not opportunity_services.is_exploration_available_for_contribution(
+            exploration_id
+        ):
+            raise self.InvalidInputException(
+                'This exploration is unavailable for translation.'
+            )
+
+        exploration = exp_fetchers.get_exploration_by_id(exploration_id)
+        contents = translation_services.get_translatable_text(
+            exploration, language_code
+        )
+        pending = (
+            suggestion_services
+        ).get_translation_suggestions_in_review_by_exploration(
+            exploration_id, language_code
+        )
+        pending_ids = {s.change_cmd.content_id for s in pending}
+        can_review = user_services.can_review_translation_suggestions(
+            self.user_id, language_code
+        )
+        count = 0
+        for state_name, state_contents in contents.items():
+            for content_id, content in state_contents.items():
+                if content_id in pending_ids or (
+                    content.is_reviewer_only() and not can_review
+                ):
+                    continue
+                text = 'Dummy translation %d' % (count + 1)
+                translation: feconf.ContentValueType = text
+                if isinstance(content.content_value, list):
+                    translation = [
+                        '%s, item %d' % (text, index)
+                        for index in range(1, len(content.content_value) + 1)
+                    ]
+                suggestion = suggestion_services.create_suggestion(
+                    feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                    feconf.ENTITY_TYPE_EXPLORATION,
+                    exploration_id,
+                    exploration.version,
+                    self.user_id,
+                    {
+                        'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                        'state_name': state_name,
+                        'content_id': content_id,
+                        'language_code': language_code,
+                        'content_html': content.content_value,
+                        'translation_html': translation,
+                        'data_format': content.content_format.value,
+                    },
+                    None,
+                )
+                (
+                    suggestion_services
+                ).update_translation_contribution_stats_at_submission(
+                    suggestion
+                )
+                count += 1
+                if count == 15:
+                    return count
+        return count
 
     def _generate_dummy_question_suggestions(
         self, skill_id: str, num_dummy_question_suggestions_generate: int

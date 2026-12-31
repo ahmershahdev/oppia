@@ -40,6 +40,7 @@ from core.domain import (
     recommendations_services,
     rights_manager,
     skill_services,
+    state_domain,
     stats_domain,
     stats_services,
     story_domain,
@@ -2481,6 +2482,163 @@ class GenerateDummyExplorationsTest(test_utils.GenericTestBase):
         self.assertEqual(published_exps, {})
 
         self.logout()
+
+
+class GenerateDummyTranslationSuggestionsTest(test_utils.GenericTestBase):
+    """Tests the dev-mode translation suggestion generator."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
+        self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
+        user_services.allow_user_to_submit_translation_in_language(
+            self.admin_id, 'hi'
+        )
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+        self.csrf_token = self.get_new_csrf_token()
+        self.payload = {
+            'action': 'generate_dummy_translation_suggestions',
+            'exploration_id': 'exp1',
+            'language_code': 'hi',
+        }
+
+    def _create_opportunity(self, state_count: int) -> exp_domain.Exploration:
+        """Creates an exploration with one translatable item per state."""
+        exploration = (
+            self.save_new_linear_exp_with_state_names_and_interactions(
+                'exp1',
+                self.admin_id,
+                ['State %d' % i for i in range(state_count)],
+                ['TextInput'],
+                category='Algebra',
+                content_html='<p>Question</p>',
+            )
+        )
+        self.publish_exploration(self.admin_id, exploration.id)
+        self.save_new_topic('topic', self.admin_id)
+        self.create_story_for_translation_opportunity(
+            self.admin_id, self.admin_id, 'story', 'topic', exploration.id
+        )
+
+        return exploration
+
+    def test_generates_at_most_fifteen_unsubmitted_suggestions(self) -> None:
+        exploration = self._create_opportunity(26)
+        for count in (15, 11, 0):
+            response = self.post_json(
+                '/adminhandler', self.payload, csrf_token=self.csrf_token
+            )
+            self.assertEqual(response, {'suggestions_count': count})
+
+        suggestions = (
+            suggestion_services
+        ).get_translation_suggestions_in_review_by_exploration(
+            exploration.id, 'hi'
+        )
+        self.assertEqual(len(suggestions), 26)
+        self.assertCountEqual(
+            [s.change_cmd.content_id for s in suggestions],
+            [state.content.content_id for state in exploration.states.values()],
+        )
+        for suggestion in suggestions:
+            self.assertEqual(suggestion.author_id, self.admin_id)
+            self.assertEqual(
+                suggestion.target_version_at_submission, exploration.version
+            )
+            self.assertEqual(
+                suggestion.change_cmd.content_html, '<p>Question</p>'
+            )
+            self.assertEqual(suggestion.change_cmd.data_format, 'html')
+
+    def test_only_reviewers_can_generate_rule_translations(self) -> None:
+        exploration = self._create_opportunity(1)
+        contents = translation_domain.TranslatableContentsCollection()
+        formats = translation_domain.TranslatableContentFormat
+        contents.add_translatable_field(
+            'rule_input_1',
+            translation_domain.ContentType.RULE,
+            formats.SET_OF_NORMALIZED_STRING,
+            ['one', 'two'],
+        )
+        with self.swap_to_always_return(
+            state_domain.State, 'get_translatable_contents_collection', contents
+        ):
+            response = self.post_json(
+                '/adminhandler', self.payload, csrf_token=self.csrf_token
+            )
+            self.assertEqual(response, {'suggestions_count': 0})
+
+            user_services.allow_user_to_review_translation_in_language(
+                self.admin_id, 'hi'
+            )
+            response = self.post_json(
+                '/adminhandler', self.payload, csrf_token=self.csrf_token
+            )
+            self.assertEqual(response, {'suggestions_count': 1})
+
+        suggestions = (
+            suggestion_services
+        ).get_translation_suggestions_in_review_by_exploration(
+            exploration.id, 'hi'
+        )
+        change = suggestions[0].change_cmd
+        self.assertEqual(change.data_format, 'set_of_normalized_string')
+        self.assertEqual(
+            change.translation_html,
+            ['Dummy translation 1, item 1', 'Dummy translation 1, item 2'],
+        )
+
+    def test_rejects_generation_in_production(self) -> None:
+        with self.swap(constants, 'DEV_MODE', False):
+            response = self.post_json(
+                '/adminhandler',
+                self.payload,
+                csrf_token=self.csrf_token,
+                expected_status_int=401,
+            )
+        self.assertIn('in production', response['error'])
+
+    def test_requires_submission_rights_for_the_target_language(self) -> None:
+        self.payload['language_code'] = 'es'
+        response = self.post_json(
+            '/adminhandler',
+            self.payload,
+            csrf_token=self.csrf_token,
+            expected_status_int=401,
+        )
+        self.assertIn('permission to submit translations', response['error'])
+
+    def test_requires_an_available_exploration(self) -> None:
+        response = self.post_json(
+            '/adminhandler',
+            self.payload,
+            csrf_token=self.csrf_token,
+            expected_status_int=400,
+        )
+        self.assertIn('unavailable for translation', response['error'])
+
+    def test_requires_an_exploration_and_a_supported_language(self) -> None:
+        for field in ('exploration_id', 'language_code'):
+            payload = self.payload.copy()
+            del payload[field]
+            response = self.post_json(
+                '/adminhandler',
+                payload,
+                csrf_token=self.csrf_token,
+                expected_status_int=400,
+            )
+            self.assertIn(
+                'exploration ID and a language code', response['error']
+            )
+
+        self.payload['language_code'] = 'unsupported'
+        self.post_json(
+            '/adminhandler',
+            self.payload,
+            csrf_token=self.csrf_token,
+            expected_status_int=400,
+        )
 
 
 class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
