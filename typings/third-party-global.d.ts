@@ -31,7 +31,7 @@ declare namespace CKEDITOR {
     extraPlugins?: string;
     startupFocus?: boolean;
     removePlugins?: string;
-    title?: boolean;
+    title?: string | boolean;
     floatSpaceDockedOffsetY?: number;
     extraAllowedContent?: string;
     forcePasteAsPlainText?: boolean;
