@@ -49,6 +49,10 @@
   min-width: 574px;
   padding: 0;
 }
+[dir="rtl"] .oppia-top-navigation-bar .get-involved-dropdown .top-section,
+[dir="rtl"] .oppia-top-navigation-bar .get-involved-dropdown .bottom-section {
+  flex-direction: row-reverse;
+}
 .oppia-top-navigation-bar .get-involved-dropdown .nav-item {
   width: 100%;
 }
@@ -87,7 +91,7 @@
   text-overflow: clip;
 }
 .oppia-top-navigation-bar .item-border {
-  border-inline-end: 1px solid rgba(33, 33, 33, 0.102);
+  border-right: 1px solid rgba(33, 33, 33, 0.102);
 }
  
 .oppia-top-navigation-bar .top-section {
